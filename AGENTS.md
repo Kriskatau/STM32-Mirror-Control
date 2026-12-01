@@ -1,6 +1,11 @@
 # Project Instructions
 
 - Project: Automotive side mirror control system – university course project.
+- Implement only Stage I (Semester VII – Electrical Machines and Drives / EMZ).
+- The team consists of two students: Student 1 owns the electrical schematic and hardware design; Student 2 owns software architecture, embedded software implementation and software documentation.
+- Work in this repository is limited to Student 2 responsibilities, including functional software testing and demonstration support. Use hardware information confirmed by Student 1; do not undertake electrical schematic or hardware design work.
+- Stage II (automotive standards for design and manufacturing) is out of scope. Exclude automotive-standard compliance testing, automotive-standard compliance documentation and certification activities.
+- Preserve all Stage I functional requirements, functional software testing, technical documentation and demonstration requirements.
 - Programming language: C.
 - Platform: STM32 using STM32 HAL libraries.
 - Development environment: STM32CubeIDE and STM32CubeMX.
@@ -10,7 +15,8 @@
 - Separate hardware-dependent code from application logic.
 - Avoid blocking delays in application logic.
 - Keep the code simple, readable, maintainable and suitable for a university project.
+- Avoid unnecessary industrial complexity; use only the architecture, diagnostics and verification needed for Stage I functionality.
 - Explain important implementation decisions.
 - Do not modify STM32CubeMX-generated files outside USER CODE sections unless explicitly requested.
-- Do not commit or push changes without explicit approval.
+- Perform Git commits and pushes only at approved project milestones and with explicit approval for the respective action.
 - Discuss architectural decisions before implementation.
