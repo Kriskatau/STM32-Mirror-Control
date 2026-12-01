@@ -24,6 +24,7 @@ Stage II (automotive standards for design and manufacturing) is explicitly out o
 - Support synchronized feedback acquisition.
 - Monitor motor current.
 - Move automatically to a requested X and Y position.
+- Provide accurate positioning at startup. The startup target/source and activation behavior remain unresolved functional requirements; startup positioning is not excluded or assumed to recall a particular slot.
 - Store up to three mirror positions in non-volatile memory.
 - Restore saved positions with an accuracy of ±10 ADC units.
 - Implement electrical and logical diagnostics, including short to ground, short to battery and open circuit where supported by hardware.
@@ -47,12 +48,7 @@ Y and X positions are expressed in ADC units. CRC validation is an optional bonu
 
 ## Additional functionality
 
-The Stage I assignment allows heater or turn indicator functionality. The choice of accessory functionality within Stage I is not confirmed.
-
-### Mirror heater
-
-- Heater control.
-- Electrical diagnostics.
+The turn indicator is selected as the primary Stage I additional functionality. A minimal mirror heater is included as an extra feature.
 
 ### Turn indicator
 
@@ -64,7 +60,31 @@ The Stage I assignment allows heater or turn indicator functionality. The choice
 TURNINDC,PWM,T_ON,T_OFF,CRC,ACNT\r\n
 ```
 
-CRC and alive counter are bonus requirements.
+CRC and alive counter are deferred bonus requirements. Cybersecurity bonus features and a PC graphical interface are also deferred. Required virtual COM commands and telemetry remain mandatory.
+
+For the mandatory implementation, CRC and ACNT fields remain unsigned decimal placeholders (use `0`) and are not checked for integrity or sequencing. Commands keep the specified CRLF-terminated format. PWM and timing ranges above are checked. Y/X fields are unsigned ADC-unit values; confirmed travel limits are checked before motion.
+
+Telemetry reports ERROR_CNT as the number of distinct fault IDs in the message, not a lifetime event counter. No faults are represented by `YYYY,XXXX,0\r\n`. Fault IDs use the enumeration in App/Inc/app_types.h. Four digits is the minimum position width; larger values are not truncated. An unavailable position field is transmitted as zero together with a feedback fault, so zero alone must not be interpreted as valid feedback.
+
+### Extra mirror heater
+
+- SW7 toggles heater ON/OFF once per debounced press.
+- The heater is OFF at startup; its previous ON state is not restored.
+- Use supported hardware signals for basic electrical diagnostics, without invented thresholds or pin mappings.
+- A supported active or invalid diagnostic, or output failure, commands the heater OFF and latches heater fault ID 16 until initialization. Unsupported signals remain unavailable and do not invent a fault.
+
+## Physical button behavior
+
+| Buttons | Function |
+| --- | --- |
+| SW1–SW4 | Four mirror movement directions. |
+| SW5 short press | On debounced release before 2000 ms, cycle slot 1 → 2 → 3 → 1. |
+| SW5 long press | At 2000 ms of debounced holding, attempt to save the current position once to the selected slot. If first observed on release, still treat it as long. Never also cycle. |
+| SW6 | Recall the selected slot on a debounced press. |
+| SW7 | Toggle heater ON/OFF on a debounced press. |
+| SW8 | Toggle turn indicator ON/OFF on a debounced press, using the last configured settings. |
+
+Select user slot 1 by default (software index 0). Saving remains allowed only while idle with valid feedback and stopped motors. A failed or rejected long-press save is not queued, retried while held or converted to a short press. Startup slot selection does not define the still-unresolved startup positioning target or activation policy.
 
 ## Hardware information
 
@@ -81,6 +101,9 @@ Preliminary hardware information does not constitute a confirmed hardware config
 
 - Use the C language and STM32 HAL libraries.
 - Use a modular software architecture.
+- Use buttons, mirror, memory, diagnostics, communication, blinker and main modules plus a minimal extra heater module, with a single small board interface for physical I/O. Use a cooperative loop, fixed storage and no RTOS or dynamic allocation.
+- Run only one motor axis at a time; X has priority during simultaneous valid manual requests. Automatic positioning runs X then Y, and manual movement cancels it.
+- Buttons provide debounce, press/release events and press duration. Debounce time is supplied after hardware confirmation.
 - Keep application logic non-blocking; avoid blocking delays in application logic.
 - Separate application logic from hardware-dependent implementation.
 - Keep code simple, readable, maintainable and suitable for a university project.
@@ -100,6 +123,6 @@ Preliminary hardware information does not constitute a confirmed hardware config
 - User manual.
 - Compiled HEX file.
 - GitHub version tag and Wiki documentation.
-- Stage I functional demonstration of manual and automatic positioning, PWM motor control, ADC feedback, position memory, supported diagnostics, PC communication and the selected accessory functionality.
+- Stage I functional demonstration of manual and automatic positioning, accurate startup positioning once its target/activation rules are clarified, PWM motor control, ADC feedback, position memory, supported diagnostics, PC communication, turn indicator control and extra heater toggling/supported diagnostics.
 
 These are Student 2 software deliverables for Stage I. Technical documentation explains the software design, interfaces, algorithms, operation and functional test results. Automotive-standard compliance reports and certification deliverables are excluded. GitHub tags, commits and pushes remain subject to the approved milestone and explicit approval rules.

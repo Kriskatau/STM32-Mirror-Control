@@ -1,2 +1,36 @@
-# STM32-Mirror-Control
-Hello_world
+# Automotive Side Mirror Control
+
+Stage I, Semester VII – Electrical Machines and Drives (EMZ), university project using C, STM32 HAL, STM32CubeIDE and STM32CubeMX. Student 1 owns hardware design; this repository covers Student 2 software and documentation. Stage II automotive-standard compliance/certification is excluded.
+
+The portable implementation has seven core modules: buttons, mirror, memory, diagnostics, communication, blinker and main, plus a minimal heater module. It uses a cooperative loop, fixed storage and one small board interface. Turn indicator control remains the primary additional assignment functionality; the heater is an extra feature. CRC, alive counter, cybersecurity and PC GUI are deferred.
+
+## Host tests
+
+```sh
+sh Tests/run.sh
+SANITIZE=1 sh Tests/run.sh
+```
+
+A C11 compiler is required. The runner enables strict warnings and creates/removes its executable in a temporary directory. The single test file includes small board fakes; there is no external test framework.
+
+Host validation for this revision: all nine test groups passed with Apple Clang 21 under strict C11 warnings, and again with AddressSanitizer/UndefinedBehaviorSanitizer. All ten headers also passed standalone/repeated-include syntax checks and a combined reverse-order include check. These are software simulation results; board validation is pending.
+
+## Firmware integration
+
+There is no STM32 project or working board backend yet. Confirm Student 1's hardware, configure it in CubeMX and implement `Hardware/Inc/board.h` in Hardware/Src. From CubeMX main USER CODE sections, initialize safe hardware, call `app_init` with confirmed limits/debounce, then call `app_step` repeatedly using the same millisecond clock as feedback. No guessed pin, electrical, ADC or timing settings are supplied.
+
+Motion drives one axis at a time, gives manual X priority, runs automatic X then Y, and stops on supported faults. Manual input cancels automatic positioning. Three NVM positions and the ±10 ADC-unit positioning requirement are retained. Current feedback is required for the active axis; board hardware must protect against fast electrical faults.
+
+## Controls and protocol
+
+- Directional buttons move while held. Opposite buttons cancel that axis.
+- Slot 1 is selected by default. SW5 short press cycles slots 1–3 on release; holding for 2000 ms saves once to the selected slot and does not also cycle. Save works only while idle with valid feedback; rejected saves are not queued or repeatedly retried.
+- SW6 recalls the selected position through automatic positioning. Software APIs still use zero-based slot indices.
+- SW7 toggles the extra mirror heater ON/OFF. It starts OFF. Supported diagnostic/output failures command OFF, latch a heater fault and report telemetry error 16 until initialization. Unsupported diagnostic signals remain unavailable.
+- `MIR,YYYY,XXXX,0\r\n` requests an ADC-unit target.
+- `TURNINDC,PWM,T_ON,T_OFF,0,0\r\n` enables/restarts the blinker; PWM is 0..100 and times are 0..1000 ms. SW8 (BLINKER) toggles the last settings. Zero ON is off; zero OFF is steady on; both zero is off.
+- Telemetry is sent every 1000 ms when transport accepts it: `YYYY,XXXX,ERROR_CNT,ERR_0,...,ERR_N\r\n`; no faults gives `YYYY,XXXX,0\r\n`. The notation `\r\n` means actual carriage return and line feed.
+
+Fault rearm is explicit through `app_rearm`; its user gesture is unresolved. Startup accuracy is required, but startup target and activation rules remain unresolved. No automatic startup target is invented. Heater switching and diagnostic signals also await hardware confirmation; no pins or electrical thresholds are assumed. Actual positioning accuracy and electrical behavior require board tests; host tests alone cannot establish them.
+
+See AGENTS.md for project rules, REQUIREMENTS.md for assignment scope and ARCHITECTURE.md for module contracts, NVM format, fault reporting, test coverage and remaining integration decisions. Technical documentation, functional test results, demonstration, HEX and approved milestone publication remain deliverables.

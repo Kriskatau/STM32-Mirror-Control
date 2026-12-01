@@ -12,6 +12,11 @@
 - The exact microcontroller model and pin assignments are not confirmed yet.
 - Do not invent hardware configurations or pin assignments.
 - Use modular software architecture.
+- Use seven simple main modules: buttons, mirror, memory, diagnostics, communication, blinker and main, plus a minimal heater module for the extra heater feature. Keep hardware access behind a small board.h interface; avoid additional abstraction layers and generic frameworks.
+- The primary Stage I additional functionality is the turn indicator; the heater is an extra feature, OFF at startup, with diagnostics only where confirmed hardware supports them. Defer CRC, alive counter, cybersecurity and PC graphical interface work until mandatory functionality is complete.
+- Use a cooperative main loop, fixed storage and no RTOS or dynamic memory allocation. Keep host tests small and focused on functional behavior.
+- Preserve single-axis motor operation, X priority for manual requests, X-then-Y automatic positioning, manual cancellation, synchronized ADC feedback, current monitoring, fault shutdown, three saved positions and ±10 ADC-unit positioning accuracy.
+- Use all eight logical buttons: SW1–SW4 mirror movement; SW5 short release cycles slots 1–3 and a 2000 ms long press saves once without cycling; SW6 recalls; SW7 toggles heater; SW8 toggles turn indicator. Select slot 1 by default.
 - Separate hardware-dependent code from application logic.
 - Avoid blocking delays in application logic.
 - Keep the code simple, readable, maintainable and suitable for a university project.
