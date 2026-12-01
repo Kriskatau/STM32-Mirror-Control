@@ -483,6 +483,43 @@ static void step_at(uint32_t now_ms, uint32_t x_adc)
     app_step(now_ms);
 }
 
+static void test_blinker_startup(void)
+{
+    /* Exercise default timing without any TURNINDC command, including an
+     * initialization time that would previously fall in an OFF phase.
+     */
+    const uint32_t start_times[] = {0U, 1750U};
+    for (unsigned i = 0U; i < sizeof start_times / sizeof start_times[0]; ++i) {
+        fixture();
+        mirror_limits_t limits = test_limits();
+        uint32_t start = start_times[i];
+        assert(app_init(&limits, 0U, start));
+        assert(blinker_duty == 0U);
+        step_at(start, 1000U);
+        assert(blinker_duty == 0U);
+        raw[BUTTON_BLINKER] = true;
+        step_at(start + 1U, 1000U);
+        assert(blinker_duty == 100U);
+        step_at(start + 500U, 1000U);
+        assert(blinker_duty == 100U);
+        step_at(start + 501U, 1000U);
+        assert(blinker_duty == 0U);
+        step_at(start + 1000U, 1000U);
+        assert(blinker_duty == 0U);
+        step_at(start + 1001U, 1000U);
+        assert(blinker_duty == 100U);
+        raw[BUTTON_BLINKER] = false;
+        step_at(start + 1002U, 1000U);
+        raw[BUTTON_BLINKER] = true;
+        step_at(start + 1003U, 1000U);
+        assert(blinker_duty == 0U);
+        step_at(start + 2003U, 1000U);
+        assert(blinker_duty == 0U);
+        assert(rx_size == 0U);
+    }
+    puts("PASS blinker startup: disabled, SW8 enables defaults without PC, 500/500 timing, toggle OFF");
+}
+
 static void test_memory_buttons(void)
 {
     fixture();
@@ -670,6 +707,7 @@ int main(void)
     test_main();
     test_memory_buttons();
     test_heater();
-    puts("All 9 host test groups passed.");
+    test_blinker_startup();
+    puts("All 10 host test groups passed.");
     return 0;
 }

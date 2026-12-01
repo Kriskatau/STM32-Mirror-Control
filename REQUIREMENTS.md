@@ -24,7 +24,7 @@ Stage II (automotive standards for design and manufacturing) is explicitly out o
 - Support synchronized feedback acquisition.
 - Monitor motor current.
 - Move automatically to a requested X and Y position.
-- Provide accurate positioning at startup. The startup target/source and activation behavior remain unresolved functional requirements; startup positioning is not excluded or assumed to recall a particular slot.
+- Provide accurate positioning at startup. The startup target/source and activation behavior remain unresolved functional requirements pending teacher confirmation; startup positioning is not excluded or assumed to recall a particular slot.
 - Store up to three mirror positions in non-volatile memory.
 - Restore saved positions with an accuracy of ±10 ADC units.
 - Implement electrical and logical diagnostics, including short to ground, short to battery and open circuit where supported by hardware.
@@ -54,6 +54,7 @@ The turn indicator is selected as the primary Stage I additional functionality. 
 
 - PWM brightness control from 0 to 100%.
 - Configurable ON and OFF durations from 0 to 1000 ms.
+- Default settings are 100% PWM brightness, 500 ms ON and 500 ms OFF, with output disabled at startup. SW8 must enable blinking without a PC command and starts an ON phase.
 - Communication command:
 
 ```text
@@ -104,6 +105,8 @@ Preliminary hardware information does not constitute a confirmed hardware config
 - Use buttons, mirror, memory, diagnostics, communication, blinker and main modules plus a minimal extra heater module, with a single small board interface for physical I/O. Use a cooperative loop, fixed storage and no RTOS or dynamic allocation.
 - Run only one motor axis at a time; X has priority during simultaneous valid manual requests. Automatic positioning runs X then Y, and manual movement cancels it.
 - Buttons provide debounce, press/release events and press duration. Debounce time is supplied after hardware confirmation.
+- During firmware integration, start normal application processing only after a complete synchronized initial X/Y ADC group is valid and fresh and driver status is usable. Keep motors stopped during startup readiness checks.
+- After resolving a fault, board reset is the initial user-facing recovery method. Repeat initialization/readiness checks without resuming cancelled motion; the existing internal rearm helper has no user control assigned.
 - Keep application logic non-blocking; avoid blocking delays in application logic.
 - Separate application logic from hardware-dependent implementation.
 - Keep code simple, readable, maintainable and suitable for a university project.

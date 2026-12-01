@@ -17,6 +17,9 @@
 - Use a cooperative main loop, fixed storage and no RTOS or dynamic memory allocation. Keep host tests small and focused on functional behavior.
 - Preserve single-axis motor operation, X priority for manual requests, X-then-Y automatic positioning, manual cancellation, synchronized ADC feedback, current monitoring, fault shutdown, three saved positions and ±10 ADC-unit positioning accuracy.
 - Use all eight logical buttons: SW1–SW4 mirror movement; SW5 short release cycles slots 1–3 and a 2000 ms long press saves once without cycling; SW6 recalls; SW7 toggles heater; SW8 toggles turn indicator. Select slot 1 by default.
+- Keep the application coordinator in App/Src/app_main.c, distinct from CubeMX-generated main.c.
+- Blinker defaults are 100% PWM brightness and 500 ms ON/OFF, disabled at startup and immediately usable from SW8.
+- Initial user fault recovery is board reset after resolving the fault. Require valid, fresh initial synchronized ADC feedback and usable driver status before normal application processing. Startup mirror positioning remains pending teacher confirmation.
 - Separate hardware-dependent code from application logic.
 - Avoid blocking delays in application logic.
 - Keep the code simple, readable, maintainable and suitable for a university project.
