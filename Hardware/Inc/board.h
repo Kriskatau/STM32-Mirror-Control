@@ -11,11 +11,15 @@
  */
 bool board_read_buttons(bool pressed[BUTTON_COUNT]);
 
-/* Copy one complete synchronized X/Y acquisition group, plus current and
+/* Copy one complete synchronized X/Y acquisition group, plus supported
  * driver diagnostics with known freshness. Never mix ADC cycles. timestamp_ms
  * uses the same modulo-2^32 millisecond clock as app_step. Non-OK data is not
- * usable. Current readings may share a sense channel only if the circuit
- * supports attribution to the active motor. No fabricated zero-current data.
+ * usable. The final schematic omits VNH CS current feedback: set both
+ * motor_current validity fields to APP_MEASUREMENT_UNAVAILABLE. Their numeric
+ * fields are unused, not measured zeros. No current sampling/thresholds are
+ * required and unavailable current must not inhibit movement. Report only
+ * electrical faults supported by connected signals; do not infer CS-based
+ * diagnoses. Other supported driver diagnostics remain required.
  */
 app_status_t board_read_feedback(diagnostics_input_t *input);
 

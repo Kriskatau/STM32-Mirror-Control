@@ -5,17 +5,18 @@
 - The team consists of two students: Student 1 owns the electrical schematic and hardware design; Student 2 owns software architecture, embedded software implementation and software documentation.
 - Work in this repository is limited to Student 2 responsibilities, including functional software testing and demonstration support. Use hardware information confirmed by Student 1; do not undertake electrical schematic or hardware design work.
 - Stage II (automotive standards for design and manufacturing) is out of scope. Exclude automotive-standard compliance testing, automotive-standard compliance documentation and certification activities.
-- Preserve all Stage I functional requirements, functional software testing, technical documentation and demonstration requirements.
+- Preserve Stage I functionality, functional software testing, technical documentation and demonstration requirements, except the explicitly documented current-monitoring limitation of the final hardware.
 - Programming language: C.
 - Platform: STM32 using STM32 HAL libraries.
 - Development environment: STM32CubeIDE and STM32CubeMX.
 - The exact microcontroller model and pin assignments are not confirmed yet.
 - Do not invent hardware configurations or pin assignments.
+- The schematic is final and being assembled. VNH driver CS current feedback is not implemented: mark current measurements UNAVAILABLE, require no current thresholds and never block motion or fabricate measurements because sensing is missing. The original assignment current-monitoring requirement is not implemented due to this hardware design. Preserve position checks, motion supervision and supported electrical fault reporting.
 - Use modular software architecture.
 - Use seven simple main modules: buttons, mirror, memory, diagnostics, communication, blinker and main, plus a minimal heater module for the extra heater feature. Keep hardware access behind a small board.h interface; avoid additional abstraction layers and generic frameworks.
 - The primary Stage I additional functionality is the turn indicator; the heater is an extra feature, OFF at startup, with diagnostics only where confirmed hardware supports them. Defer CRC, alive counter, cybersecurity and PC graphical interface work until mandatory functionality is complete.
 - Use a cooperative main loop, fixed storage and no RTOS or dynamic memory allocation. Keep host tests small and focused on functional behavior.
-- Preserve single-axis motor operation, X priority for manual requests, X-then-Y automatic positioning, manual cancellation, synchronized ADC feedback, current monitoring, fault shutdown, three saved positions and ±10 ADC-unit positioning accuracy.
+- Preserve single-axis motor operation, X priority for manual requests, X-then-Y automatic positioning, manual cancellation, synchronized position ADC feedback, fault shutdown, three saved positions and ±10 ADC-unit positioning accuracy.
 - Use all eight logical buttons: SW1–SW4 mirror movement; SW5 short release cycles slots 1–3 and a 2000 ms long press saves once without cycling; SW6 recalls; SW7 toggles heater; SW8 toggles turn indicator. Select slot 1 by default.
 - Keep the application coordinator in App/Src/app_main.c, distinct from CubeMX-generated main.c.
 - Blinker defaults are 100% PWM brightness and 500 ms ON/OFF, disabled at startup and immediately usable from SW8.

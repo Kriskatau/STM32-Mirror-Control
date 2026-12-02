@@ -56,8 +56,8 @@ typedef struct {
 
 /* Publish only complete groups. Axis-indexed arrays use app_axis_t.
  * timestamp_ms is the X/Y acquisition-group capture time, modulo 2^32 ms.
- * Current values are raw ADC units, not amperes. Publish them as VALID only
- * if their timing relative to this group is known under the confirmed design.
+ * Final hardware has no VNH CS connection: both motor_current entries must be
+ * UNAVAILABLE, never fabricated VALID readings (including a guessed zero).
  * Invalid/unavailable numeric fields must not be used by control algorithms.
  */
 typedef struct {
@@ -79,7 +79,7 @@ typedef enum {
     APP_FAULT_TARGET_OUT_OF_RANGE,
     APP_FAULT_MOTION_NO_PROGRESS,
     APP_FAULT_MOTION_TIMEOUT,
-    APP_FAULT_MOTOR_OVERCURRENT,
+    APP_FAULT_MOTOR_OVERCURRENT, /* Reserved ID: not detected without sensing. */
     APP_FAULT_SHORT_TO_GROUND,
     APP_FAULT_SHORT_TO_BATTERY,
     APP_FAULT_OPEN_CIRCUIT,

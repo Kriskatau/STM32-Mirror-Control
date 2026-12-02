@@ -97,7 +97,7 @@ app_status_t board_serial_write(const char *buffer, size_t size)
 static mirror_limits_t test_limits(void)
 {
     const mirror_limits_t limits = {
-        {100U, 100U}, {4000U, 4000U}, {500U, 500U},
+        {100U, 100U}, {4000U, 4000U},
         100U, 1000U, 100U, 40U
     };
     return limits;
@@ -121,8 +121,8 @@ static void fixture(void)
     input.driver_ready = true;
     for (unsigned i = 0; i < APP_AXIS_COUNT; ++i) {
         input.feedback.position_validity[i] = APP_MEASUREMENT_VALID;
-        input.feedback.motor_current[i].validity = APP_MEASUREMENT_VALID;
-        input.feedback.motor_current[i].value_adc = 20U;
+        /* Match final hardware: these fields do not contain measurements. */
+        input.feedback.motor_current[i].validity = APP_MEASUREMENT_UNAVAILABLE;
     }
     button_read_ok = motor_ok = blinker_ok = true;
     heater_ok = true;
@@ -234,19 +234,21 @@ static void test_protection(void)
     buttons_state_t buttons = {0};
     buttons.held[BUTTON_RIGHT] = true;
     assert(mirror_init(&limits));
-    input.feedback.motor_current[APP_AXIS_X].validity = APP_MEASUREMENT_UNAVAILABLE;
-    assert(mirror_update(&buttons, &input, 0U).direction == APP_MOTOR_DIRECTION_STOP);
-    assert(mirror_faults() & FAULT_BIT(APP_FAULT_FEEDBACK_INVALID));
-    input.feedback.motor_current[APP_AXIS_X].validity = APP_MEASUREMENT_VALID;
-    assert(!mirror_rearm(&buttons, &input, 1U));
+    assert(diagnostics_limits_valid(&limits)); /* No current thresholds. */
+    assert(mirror_update(&buttons, &input, 0U).direction == APP_MOTOR_DIRECTION_INCREASING_ADC);
+    assert(mirror_faults() == 0U);
+    /* Unavailable numeric fields are irrelevant, not fabricated measurements. */
+    input.feedback.motor_current[APP_AXIS_X].value_adc = UINT32_MAX;
+    input.feedback.motor_current[APP_AXIS_Y].value_adc = UINT32_MAX;
+    assert(diagnostics_check(&input, &limits, 1U) == 0U);
+    input.driver_ready = false;
+    assert(mirror_update(&buttons, &input, 1U).direction == APP_MOTOR_DIRECTION_STOP);
+    assert(mirror_faults() & FAULT_BIT(APP_FAULT_MOTOR_DRIVER));
+    input.driver_ready = true;
+    assert(!mirror_rearm(&buttons, &input, 2U));
     buttons.held[BUTTON_RIGHT] = false;
-    assert(mirror_rearm(&buttons, &input, 1U));
-    assert(mirror_mode() == APP_MODE_IDLE);
-    input.feedback.motor_current[0].value_adc = 501U;
-    (void)mirror_update(&buttons, &input, 2U);
-    assert(mirror_faults() & FAULT_BIT(APP_FAULT_MOTOR_OVERCURRENT));
-    input.feedback.motor_current[0].value_adc = 20U;
     assert(mirror_rearm(&buttons, &input, 3U));
+    assert(mirror_mode() == APP_MODE_IDLE);
     const app_diagnostic_state_t active = APP_DIAGNOSTIC_ACTIVE;
     input.electrical[0].short_to_ground = active;
     input.electrical[1].short_to_battery = active;
@@ -290,7 +292,7 @@ static void test_protection(void)
     input.electrical[0].short_to_ground = APP_DIAGNOSTIC_INVALID;
     (void)mirror_update(&buttons, &input, 31U);
     assert(mirror_faults() & FAULT_BIT(APP_FAULT_MOTOR_DRIVER));
-    puts("PASS protection: missing current, overcurrent, electrical faults, rearm, stale feedback, deadlines");
+    puts("PASS protection: no current sensing/thresholds, electrical faults, rearm, position validation, deadlines");
 }
 
 static void test_memory(void)

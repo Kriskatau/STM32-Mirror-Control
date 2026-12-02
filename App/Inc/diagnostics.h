@@ -5,13 +5,12 @@
 #include "app_types.h"
 
 /* Necessary hardware/calibration inputs, with no default electrical values.
- * All time intervals must be nonzero and below 2^31 ms. Current thresholds
- * are raw current-sense ADC values, not position ADC values or amperes.
+ * All time intervals must be nonzero and below 2^31 ms. Final hardware has no
+ * current sensing, so no current threshold configuration is required.
  */
 typedef struct {
     uint32_t minimum_adc[APP_AXIS_COUNT];
     uint32_t maximum_adc[APP_AXIS_COUNT];
-    uint32_t maximum_current_adc[APP_AXIS_COUNT];
     uint32_t feedback_max_age_ms;
     uint32_t motion_timeout_ms;
     uint32_t progress_timeout_ms;
@@ -29,11 +28,12 @@ typedef uint32_t fault_mask_t;
 #define FAULT_BIT(id) (UINT32_C(1) << (id))
 
 bool diagnostics_limits_valid(const mirror_limits_t *limits);
-/* active_axis == APP_AXIS_COUNT means stopped. Active-axis current validity
- * is mandatory. Unsupported electrical diagnoses remain UNAVAILABLE.
+/* Current feedback is unavailable on final hardware and is not checked.
+ * Position validation and supported electrical fault signals remain active.
+ * Unsupported electrical diagnoses remain UNAVAILABLE.
  */
 fault_mask_t diagnostics_check(const diagnostics_input_t *input,
                                const mirror_limits_t *limits,
-                               app_axis_t active_axis, uint32_t now_ms);
+                               uint32_t now_ms);
 
 #endif

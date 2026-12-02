@@ -13,7 +13,6 @@ static buttons_state_t buttons;
 static diagnostics_input_t input;
 static fault_mask_t other_faults;
 static mirror_limits_t configured_limits;
-static app_motor_request_t last_request;
 static bool memory_long_handled;
 
 #define MEMORY_LONG_PRESS_MS 2000U
@@ -34,7 +33,6 @@ bool app_init(const mirror_limits_t *limits, uint32_t debounce_ms, uint32_t now_
     if (!board_set_blinker(0U)) { other_faults |= FAULT_BIT(APP_FAULT_BLINKER); }
     initialized = mirror_init(limits);
     started = true;
-    memset(&last_request, 0, sizeof last_request);
     memset(&configured_limits, 0, sizeof configured_limits);
     if (initialized) { configured_limits = *limits; }
     if (memory_init() != APP_STATUS_OK) { other_faults |= FAULT_BIT(APP_FAULT_STORAGE); }
@@ -61,8 +59,6 @@ bool app_rearm(uint32_t now_ms)
     if (board_read_feedback(&input) != APP_STATUS_OK) { return false; }
     if (!mirror_rearm(&buttons, &input, now_ms)) { return false; }
     board_stop_motors();
-    last_request.direction = APP_MOTOR_DIRECTION_STOP;
-    last_request.duty_percent = 0U;
     return true;
 }
 
@@ -77,8 +73,7 @@ void app_step(uint32_t now_ms)
         mirror_fault(FAULT_BIT(APP_FAULT_FEEDBACK_INVALID));
     }
     /* Supervise and stop before parsing or any storage operation. */
-    app_axis_t active_axis = last_request.direction == APP_MOTOR_DIRECTION_STOP ? APP_AXIS_COUNT : last_request.axis;
-    mirror_fault(diagnostics_check(&input, &configured_limits, active_axis, now_ms));
+    mirror_fault(diagnostics_check(&input, &configured_limits, now_ms));
     if (mirror_mode() == APP_MODE_FAULT) { board_stop_motors(); }
 
     uint8_t rx[64];
@@ -133,15 +128,10 @@ void app_step(uint32_t now_ms)
     app_motor_request_t request = mirror_update(&buttons, &input, now_ms);
     if (saving || mirror_mode() == APP_MODE_FAULT) {
         board_stop_motors();
-        request.direction = APP_MOTOR_DIRECTION_STOP;
-        request.duty_percent = 0U;
     } else if (!board_set_motor(request, now_ms)) {
         mirror_fault(FAULT_BIT(APP_FAULT_MOTOR_DRIVER));
         board_stop_motors();
-        request.direction = APP_MOTOR_DIRECTION_STOP;
-        request.duty_percent = 0U;
     }
-    last_request = request;
     if (buttons.pressed[BUTTON_BLINKER]) { blinker_toggle(); }
     if (!board_set_blinker(blinker_update(now_ms))) { other_faults |= FAULT_BIT(APP_FAULT_BLINKER); }
     if (buttons.pressed[BUTTON_HEATER]) { heater_toggle(); }

@@ -22,13 +22,19 @@ Stage II (automotive standards for design and manufacturing) is explicitly out o
 - Use PWM-based motor control.
 - Acquire position feedback for both axes using ADC.
 - Support synchronized feedback acquisition.
-- Monitor motor current.
+- Monitor motor current — original assignment requirement, **not implemented due to the final hardware design**: VNH driver CS feedback is not connected.
 - Move automatically to a requested X and Y position.
 - Provide accurate positioning at startup. The startup target/source and activation behavior remain unresolved functional requirements pending teacher confirmation; startup positioning is not excluded or assumed to recall a particular slot.
 - Store up to three mirror positions in non-volatile memory.
 - Restore saved positions with an accuracy of ±10 ADC units.
 - Implement electrical and logical diagnostics, including short to ground, short to battery and open circuit where supported by hardware.
 - Support PC communication through a virtual COM port.
+
+## Confirmed hardware limitation: no motor current sensing
+
+The electrical schematic is final and currently being assembled. Motor current measurement through VNH CS pins will not be implemented. The original assignment's current monitoring requirement is therefore not met by this hardware/software implementation; this is a recorded limitation, not a claim of equivalent protection.
+
+Current feedback is marked UNAVAILABLE, not fabricated as a valid zero or estimated measurement. Missing current feedback must not fault or inhibit movement. Software overcurrent detection is disabled and no current threshold configuration is required. Position feedback validity/freshness, travel limits, motion timeout, no-progress detection, shared-terminal restrictions and safe motor shutdown remain required. Preserve electrical diagnoses supported by connected signals; mark unsupported or CS-dependent diagnoses unavailable.
 
 ## Communication protocol
 
@@ -90,13 +96,14 @@ Select user slot 1 by default (software index 0). Saving remains allowed only wh
 ## Hardware information
 
 - STM32 microcontroller, exact model unconfirmed.
-- VNH7070/7100 motor drivers proposed in the preliminary schematic.
-- Two DC motors with a shared terminal in the preliminary schematic.
+- VNH7070/7100 motor drivers were proposed in the preliminary schematic; exact software-facing part/configuration details still require confirmation from the final schematic.
+- Two DC motors with the shared-terminal restrictions retained for software integration.
 - Two analog position feedback signals.
 - Eight buttons: UP, DOWN, LEFT, RIGHT, MEM_SAVE, MEM_SET, HEATER, BLINKER.
-- Final pin mapping, current-sense circuitry, ADC configuration, timers, communication interface and NVM implementation are pending hardware confirmation.
+- Final schematic confirmed and hardware being assembled. VNH CS current feedback is not implemented.
+- Software pin mapping, position ADC configuration, timers, communication interface, supported diagnostic signals and NVM implementation remain pending CubeMX/software integration confirmation.
 
-Preliminary hardware information does not constitute a confirmed hardware configuration. Do not invent pin assignments or electrical parameters.
+Schematic finality does not assign unreviewed software peripheral settings or calibration values. Do not invent pin assignments, electrical parameters or current readings; current sensing is absent, not a pending configuration item.
 
 ## Software constraints
 

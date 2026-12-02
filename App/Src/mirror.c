@@ -72,7 +72,7 @@ bool mirror_rearm(const buttons_state_t *buttons,
                   const diagnostics_input_t *input, uint32_t now_ms)
 {
     if (!configured || mode != APP_MODE_FAULT || direction_held(buttons) ||
-        diagnostics_check(input, &limits, APP_AXIS_COUNT, now_ms) != 0U) {
+        diagnostics_check(input, &limits, now_ms) != 0U) {
         return false;
     }
     faults = 0U;
@@ -85,8 +85,7 @@ bool mirror_rearm(const buttons_state_t *buttons,
 app_motor_request_t mirror_update(const buttons_state_t *buttons,
                                   const diagnostics_input_t *input, uint32_t now_ms)
 {
-    app_axis_t previous_axis = output.direction == APP_MOTOR_DIRECTION_STOP ? APP_AXIS_COUNT : output.axis;
-    mirror_fault(diagnostics_check(input, &limits, previous_axis, now_ms));
+    mirror_fault(diagnostics_check(input, &limits, now_ms));
     if (mode == APP_MODE_FAULT) {
         return output;
     }
@@ -128,10 +127,6 @@ app_motor_request_t mirror_update(const buttons_state_t *buttons,
     }
     if (next.direction != APP_MOTOR_DIRECTION_STOP) {
         next.duty_percent = limits.duty_percent;
-        mirror_fault(diagnostics_check(input, &limits, next.axis, now_ms));
-        if (mode == APP_MODE_FAULT) {
-            return output;
-        }
         if (!timing_motion) {
             motion_at = now_ms;
             timing_motion = true;
