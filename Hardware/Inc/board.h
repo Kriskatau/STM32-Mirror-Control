@@ -11,9 +11,11 @@
  */
 bool board_read_buttons(bool pressed[BUTTON_COUNT]);
 
-/* Copy one complete synchronized X/Y acquisition group, plus supported
- * driver diagnostics with known freshness. Never mix ADC cycles. timestamp_ms
- * uses the same modulo-2^32 millisecond clock as app_step. Non-OK data is not
+/* Copy one complete synchronized X/Y position acquisition group from
+ * CN7-28 and CN7-30, plus supported driver diagnostics with known freshness.
+ * Their X/Y assignment and STM32 ADC channel mapping still require confirmation
+ * on the actual mirror. Never mix ADC cycles. timestamp_ms uses the same
+ * modulo-2^32 millisecond clock as app_step. Non-OK data is not
  * usable. The final schematic omits VNH CS current feedback: set both
  * motor_current validity fields to APP_MEASUREMENT_UNAVAILABLE. Their numeric
  * fields are unused, not measured zeros. No current sampling/thresholds are
@@ -23,12 +25,20 @@ bool board_read_buttons(bool pressed[BUTTON_COUNT]);
  */
 app_status_t board_read_feedback(diagnostics_input_t *input);
 
-/* Idempotent stop cancels pending drive, including shared-terminal states.
+/* Idempotent stop cancels pending drive and keeps BOTH motors in the verified
+ * safe stop state, including shared-terminal states. Repeated stop calls must
+ * not restart a transition timer. The application requests at least 250 ms
+ * stopped before axis changes and direction reversals; the board must also
+ * enforce that minimum from the actual application of the safe stop outputs.
+ * Longer circuit-specific settling may be required after hardware verification.
  * set_motor accepts a single-axis logical request, never independent bridges.
  * It must enforce the verified output table and stop/reversal intervals via
  * elapsed-time checks, not delays; repeated requests must not restart timing.
  * False means hardware failure/unavailable; leave stopped. A STOP request
  * always cancels a transition. Hardware protection must cover loop latency.
+ * Safe ADC travel limits and mapping from increasing/decreasing ADC direction
+ * to physical movement remain configurable until measured. No endpoint sweep
+ * or user calibration is required. No electrical output table is specified here.
  */
 void board_stop_motors(void);
 bool board_set_motor(app_motor_request_t request, uint32_t now_ms);

@@ -98,12 +98,12 @@ Select user slot 1 by default (software index 0). Saving remains allowed only wh
 - STM32 microcontroller, exact model unconfirmed.
 - VNH7070/7100 motor drivers were proposed in the preliminary schematic; exact software-facing part/configuration details still require confirmation from the final schematic.
 - Two DC motors with the shared-terminal restrictions retained for software integration.
-- Two analog position feedback signals.
+- Two analog position feedback signals available through CN7-28 and CN7-30. Their X/Y assignment and STM32 ADC channel mapping remain to be confirmed.
 - Eight buttons: UP, DOWN, LEFT, RIGHT, MEM_SAVE, MEM_SET, HEATER, BLINKER.
 - Final schematic confirmed and hardware being assembled. VNH CS current feedback is not implemented.
 - Software pin mapping, position ADC configuration, timers, communication interface, supported diagnostic signals and NVM implementation remain pending CubeMX/software integration confirmation.
 
-Schematic finality does not assign unreviewed software peripheral settings or calibration values. Do not invent pin assignments, electrical parameters or current readings; current sensing is absent, not a pending configuration item.
+Schematic finality does not assign unreviewed software peripheral settings, measured ADC travel limits or physical direction mapping. Do not invent pin assignments, electrical parameters or current readings; current sensing is absent, not a pending configuration item.
 
 ## Software constraints
 
@@ -111,6 +111,8 @@ Schematic finality does not assign unreviewed software peripheral settings or ca
 - Use a modular software architecture.
 - Use buttons, mirror, memory, diagnostics, communication, blinker and main modules plus a minimal extra heater module, with a single small board interface for physical I/O. Use a cooperative loop, fixed storage and no RTOS or dynamic allocation.
 - Run only one motor axis at a time; X has priority during simultaneous valid manual requests. Automatic positioning runs X then Y, and manual movement cancels it.
+- On axis switching, hold both motors in the verified safe stop state for at least 250 ms using non-blocking elapsed-time checks. Direction reversals use the same safe 250 ms stop transition. Do not invent electrical output combinations.
+- Use raw ADC position values and preserve ±10 ADC-unit positioning tolerance. No user calibration mode or automatic endpoint calibration is required. Safe ADC travel limits and physical direction mapping remain configurable until measured on the actual mirror.
 - Buttons provide debounce, press/release events and press duration. Debounce time is supplied after hardware confirmation.
 - During firmware integration, start normal application processing only after a complete synchronized initial X/Y ADC group is valid and fresh and driver status is usable. Keep motors stopped during startup readiness checks.
 - After resolving a fault, board reset is the initial user-facing recovery method. Repeat initialization/readiness checks without resuming cancelled motion; the existing internal rearm helper has no user control assigned.

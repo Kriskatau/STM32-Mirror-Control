@@ -9,7 +9,7 @@
 - Programming language: C.
 - Platform: STM32 using STM32 HAL libraries.
 - Development environment: STM32CubeIDE and STM32CubeMX.
-- The exact microcontroller model and pin assignments are not confirmed yet.
+- Position feedback is available through CN7-28 and CN7-30. Their X/Y assignment, STM32 ADC channel mapping and exact microcontroller integration details remain to be confirmed.
 - Do not invent hardware configurations or pin assignments.
 - The schematic is final and being assembled. VNH driver CS current feedback is not implemented: mark current measurements UNAVAILABLE, require no current thresholds and never block motion or fabricate measurements because sensing is missing. The original assignment current-monitoring requirement is not implemented due to this hardware design. Preserve position checks, motion supervision and supported electrical fault reporting.
 - Use modular software architecture.
@@ -17,6 +17,8 @@
 - The primary Stage I additional functionality is the turn indicator; the heater is an extra feature, OFF at startup, with diagnostics only where confirmed hardware supports them. Defer CRC, alive counter, cybersecurity and PC graphical interface work until mandatory functionality is complete.
 - Use a cooperative main loop, fixed storage and no RTOS or dynamic memory allocation. Keep host tests small and focused on functional behavior.
 - Preserve single-axis motor operation, X priority for manual requests, X-then-Y automatic positioning, manual cancellation, synchronized position ADC feedback, fault shutdown, three saved positions and ±10 ADC-unit positioning accuracy.
+- Hold BOTH motors in the verified safe stop state for at least 250 ms on an axis change; use the same timed safe stop transition for direction reversals. Use elapsed-time checks, never blocking delays or invented output combinations.
+- Use raw ADC position values with ±10-unit tolerance. No user calibration mode or automatic endpoint calibration is required. Keep safe travel limits and physical direction mapping configurable until measured on the actual mirror.
 - Use all eight logical buttons: SW1–SW4 mirror movement; SW5 short release cycles slots 1–3 and a 2000 ms long press saves once without cycling; SW6 recalls; SW7 toggles heater; SW8 toggles turn indicator. Select slot 1 by default.
 - Keep the application coordinator in App/Src/app_main.c, distinct from CubeMX-generated main.c.
 - Blinker defaults are 100% PWM brightness and 500 ms ON/OFF, disabled at startup and immediately usable from SW8.

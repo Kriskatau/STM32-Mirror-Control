@@ -98,7 +98,7 @@ static mirror_limits_t test_limits(void)
 {
     const mirror_limits_t limits = {
         {100U, 100U}, {4000U, 4000U},
-        100U, 1000U, 100U, 40U
+        100U, 1000U, 100U, 40U, {true, true}
     };
     return limits;
 }
@@ -185,46 +185,75 @@ static void test_mirror(void)
     buttons.held[BUTTON_RIGHT] = false;
     fresh(1U, 1000U, 1000U);
     assert(mirror_update(&buttons, &input, 1U).direction == APP_MOTOR_DIRECTION_STOP);
-    request = mirror_update(&buttons, &input, 2U);
+    fresh(251U, 1000U, 1000U);
+    request = mirror_update(&buttons, &input, 251U);
     assert(request.axis == APP_AXIS_Y && request.direction != APP_MOTOR_DIRECTION_STOP);
     buttons.held[BUTTON_DOWN] = true;
-    assert(mirror_update(&buttons, &input, 3U).direction == APP_MOTOR_DIRECTION_STOP);
+    assert(mirror_update(&buttons, &input, 252U).direction == APP_MOTOR_DIRECTION_STOP);
     memset(&buttons, 0, sizeof buttons);
     assert(mirror_init(&limits));
     const app_mirror_position_t target = {1500U, 2000U};
     assert(!mirror_set_target((app_mirror_position_t){99U, 1000U}));
     assert(mirror_set_target(target));
-    request = mirror_update(&buttons, &input, 4U);
+    fresh(300U, 1000U, 1000U);
+    request = mirror_update(&buttons, &input, 300U);
     assert(request.axis == APP_AXIS_X);
-    fresh(5U, 1490U, 1000U); /* Exactly 10 units: X reached. */
-    assert(mirror_update(&buttons, &input, 5U).direction == APP_MOTOR_DIRECTION_STOP);
-    request = mirror_update(&buttons, &input, 6U);
+    fresh(301U, 1490U, 1000U); /* Exactly 10 units: X reached. */
+    assert(mirror_update(&buttons, &input, 301U).direction == APP_MOTOR_DIRECTION_STOP);
+    fresh(551U, 1490U, 1000U);
+    request = mirror_update(&buttons, &input, 551U);
     assert(request.axis == APP_AXIS_Y && request.direction != APP_MOTOR_DIRECTION_STOP);
-    fresh(7U, 1490U, 1990U);
-    assert(mirror_update(&buttons, &input, 7U).direction == APP_MOTOR_DIRECTION_STOP);
+    fresh(552U, 1490U, 1990U);
+    assert(mirror_update(&buttons, &input, 552U).direction == APP_MOTOR_DIRECTION_STOP);
     assert(mirror_mode() == APP_MODE_AUTOMATIC);
-    (void)mirror_update(&buttons, &input, 8U);
+    (void)mirror_update(&buttons, &input, 553U);
     assert(mirror_mode() == APP_MODE_AUTOMATIC); /* Await post-stop group. */
-    fresh(9U, 1490U, 1990U);
-    (void)mirror_update(&buttons, &input, 9U);
+    fresh(554U, 1490U, 1990U);
+    (void)mirror_update(&buttons, &input, 554U);
     assert(mirror_mode() == APP_MODE_IDLE);
     assert(mirror_set_target(target));
     buttons.held[BUTTON_LEFT] = true;
-    request = mirror_update(&buttons, &input, 10U);
-    assert(mirror_mode() == APP_MODE_MANUAL && request.direction == APP_MOTOR_DIRECTION_DECREASING_ADC);
+    assert(mirror_update(&buttons, &input, 555U).direction == APP_MOTOR_DIRECTION_STOP);
+    assert(mirror_mode() == APP_MODE_MANUAL); /* Cancellation is immediate. */
+    fresh(802U, 1490U, 1990U);
+    request = mirror_update(&buttons, &input, 802U);
+    assert(request.direction == APP_MOTOR_DIRECTION_DECREASING_ADC);
     buttons.held[BUTTON_LEFT] = false;
-    (void)mirror_update(&buttons, &input, 11U);
+    (void)mirror_update(&buttons, &input, 803U);
     assert(mirror_mode() == APP_MODE_IDLE); /* No automatic resume. */
-    fresh(12U, 4000U, 1000U);
+    assert(mirror_init(&limits));
+    fresh(900U, 4000U, 1000U);
     buttons.held[BUTTON_RIGHT] = true;
-    assert(mirror_update(&buttons, &input, 12U).direction == APP_MOTOR_DIRECTION_STOP);
-    fresh(13U, 1000U, 1000U);
-    (void)mirror_update(&buttons, &input, 13U);
+    assert(mirror_update(&buttons, &input, 900U).direction == APP_MOTOR_DIRECTION_STOP);
+    fresh(901U, 1000U, 1000U);
+    (void)mirror_update(&buttons, &input, 901U);
     buttons.held[BUTTON_RIGHT] = false;
     buttons.held[BUTTON_LEFT] = true;
-    assert(mirror_update(&buttons, &input, 14U).direction == APP_MOTOR_DIRECTION_STOP);
-    assert(mirror_update(&buttons, &input, 15U).direction == APP_MOTOR_DIRECTION_DECREASING_ADC);
-    puts("PASS mirror: arbitration, X-then-Y, tolerance, completion, cancellation, limits, reversal");
+    assert(mirror_update(&buttons, &input, 902U).direction == APP_MOTOR_DIRECTION_STOP);
+    fresh(1152U, 1000U, 1000U);
+    assert(mirror_update(&buttons, &input, 1152U).direction == APP_MOTOR_DIRECTION_DECREASING_ADC);
+    /* Synthetic inverted sensor polarity: physical RIGHT/UP now decreases ADC.
+     * Automatic targets still use raw ADC comparisons, not this button mapping.
+     */
+    limits.positive_button_increases_adc[APP_AXIS_X] = false;
+    limits.positive_button_increases_adc[APP_AXIS_Y] = false;
+    assert(mirror_init(&limits));
+    memset(&buttons, 0, sizeof buttons);
+    buttons.held[BUTTON_RIGHT] = true;
+    fresh(1200U, 1000U, 1000U);
+    assert(mirror_update(&buttons, &input, 1200U).direction == APP_MOTOR_DIRECTION_DECREASING_ADC);
+    buttons.held[BUTTON_RIGHT] = false;
+    buttons.held[BUTTON_UP] = true;
+    (void)mirror_update(&buttons, &input, 1201U);
+    fresh(1451U, 1000U, 1000U);
+    request = mirror_update(&buttons, &input, 1451U);
+    assert(request.axis == APP_AXIS_Y && request.direction == APP_MOTOR_DIRECTION_DECREASING_ADC);
+    assert(mirror_init(&limits));
+    memset(&buttons, 0, sizeof buttons);
+    assert(mirror_set_target((app_mirror_position_t){1500U, 1000U}));
+    fresh(1500U, 1000U, 1000U);
+    assert(mirror_update(&buttons, &input, 1500U).direction == APP_MOTOR_DIRECTION_INCREASING_ADC);
+    puts("PASS mirror: arbitration, X-then-Y, tolerance, cancellation, limits, reversal, measured mapping");
 }
 
 static void test_protection(void)
@@ -425,6 +454,9 @@ static void test_main(void)
     raw[BUTTON_MEM_SET] = true;
     fresh(6U, 1200U, 1000U);
     app_step(6U);
+    assert(applied.direction == APP_MOTOR_DIRECTION_STOP);
+    fresh(254U, 1200U, 1000U);
+    app_step(254U);
     assert(applied.axis == APP_AXIS_X && applied.direction == APP_MOTOR_DIRECTION_DECREASING_ADC);
     raw[BUTTON_MEM_SET] = false;
     fresh(1000U, 1000U, 1000U);
@@ -442,6 +474,9 @@ static void test_main(void)
     motor_ok = false;
     fresh(1003U, 1000U, 1000U);
     app_step(1003U);
+    assert(applied.direction == APP_MOTOR_DIRECTION_STOP);
+    fresh(1250U, 1000U, 1000U);
+    app_step(1250U);
     assert(mirror_mode() == APP_MODE_FAULT && applied.direction == APP_MOTOR_DIRECTION_STOP);
     assert(mirror_faults() & FAULT_BIT(APP_FAULT_MOTOR_DRIVER));
     fixture();
@@ -483,6 +518,132 @@ static void step_at(uint32_t now_ms, uint32_t x_adc)
 {
     fresh(now_ms, x_adc, 1000U);
     app_step(now_ms);
+}
+
+static void assert_motors_stopped(void)
+{
+    assert(applied.direction == APP_MOTOR_DIRECTION_STOP && applied.duty_percent == 0U);
+}
+
+static void test_axis_switch_interval(void)
+{
+    fixture();
+    mirror_limits_t limits = test_limits();
+    assert(app_init(&limits, 0U, 0U));
+    raw[BUTTON_RIGHT] = true;
+    step_at(0U, 1000U);
+    assert(applied.axis == APP_AXIS_X && applied.direction != APP_MOTOR_DIRECTION_STOP);
+    raw[BUTTON_RIGHT] = false;
+    raw[BUTTON_UP] = true;
+    unsigned stops_before = stop_calls;
+    step_at(10U, 1000U);
+    assert_motors_stopped();
+    assert(stop_calls > stops_before);
+    step_at(100U, 1000U);
+    assert_motors_stopped();
+    step_at(259U, 1000U); /* 249 ms: cannot start Y yet. */
+    assert_motors_stopped();
+    assert(mirror_faults() == 0U); /* No-progress timeout excludes the stop. */
+    step_at(260U, 1000U); /* 250 ms: start Y. Repeated STOP did not reset time. */
+    assert(applied.axis == APP_AXIS_Y && applied.direction != APP_MOTOR_DIRECTION_STOP);
+
+    raw[BUTTON_UP] = false;
+    step_at(261U, 1000U);
+    raw[BUTTON_RIGHT] = true;
+    step_at(300U, 1000U); /* A brief release cannot bypass the interval. */
+    assert_motors_stopped();
+    step_at(510U, 1000U);
+    assert_motors_stopped();
+    step_at(511U, 1000U);
+    assert(applied.axis == APP_AXIS_X && applied.direction != APP_MOTOR_DIRECTION_STOP);
+
+    raw[BUTTON_RIGHT] = false;
+    raw[BUTTON_UP] = true;
+    step_at(520U, 1000U);
+    raw[BUTTON_UP] = false;
+    raw[BUTTON_RIGHT] = true; /* Returning to X must not cut a started gap short. */
+    step_at(600U, 1000U);
+    assert_motors_stopped();
+    step_at(769U, 1000U);
+    assert_motors_stopped();
+    step_at(770U, 1000U);
+    assert(applied.axis == APP_AXIS_X && applied.direction != APP_MOTOR_DIRECTION_STOP);
+
+    raw[BUTTON_RIGHT] = false;
+    raw[BUTTON_LEFT] = true;
+    step_at(780U, 1000U);
+    assert_motors_stopped();
+    step_at(1029U, 1000U);
+    assert_motors_stopped();
+    step_at(1030U, 1000U);
+    assert(applied.direction == APP_MOTOR_DIRECTION_DECREASING_ADC);
+
+    raw[BUTTON_LEFT] = false;
+    raw[BUTTON_UP] = true;
+    step_at(1040U, 1000U);
+    raw[BUTTON_UP] = false;
+    step_at(1090U, 1000U);
+    step_at(1290U, 1000U);
+    assert_motors_stopped(); /* No queued drive after cancelling a request. */
+    assert(mirror_mode() == APP_MODE_IDLE);
+    raw[BUTTON_LEFT] = true;
+    step_at(1291U, 1000U);
+    raw[BUTTON_LEFT] = false;
+    raw[BUTTON_UP] = true;
+    step_at(1300U, 1000U);
+    input.driver_ready = false;
+    step_at(1350U, 1000U);
+    assert_motors_stopped();
+    assert(mirror_mode() == APP_MODE_FAULT);
+    input.driver_ready = true;
+    raw[BUTTON_UP] = false;
+    step_at(1351U, 1000U);
+    assert(app_rearm(1351U));
+    raw[BUTTON_UP] = true;
+    step_at(1352U, 1000U);
+    assert_motors_stopped();
+    step_at(1549U, 1000U);
+    assert_motors_stopped();
+    step_at(1550U, 1000U);
+    assert(applied.axis == APP_AXIS_Y && applied.direction != APP_MOTOR_DIRECTION_STOP);
+
+    fixture();
+    assert(app_init(&limits, 0U, UINT32_MAX - 20U));
+    raw[BUTTON_RIGHT] = true;
+    step_at(UINT32_MAX - 20U, 1000U);
+    raw[BUTTON_RIGHT] = false;
+    raw[BUTTON_UP] = true;
+    step_at(UINT32_MAX - 10U, 1000U);
+    step_at(238U, 1000U);
+    assert_motors_stopped();
+    step_at(239U, 1000U);
+    assert(applied.axis == APP_AXIS_Y && applied.direction != APP_MOTOR_DIRECTION_STOP);
+
+    fixture();
+    limits.motion_timeout_ms = 100U;
+    assert(app_init(&limits, 0U, 0U));
+    assert(app_request_position((app_mirror_position_t){1500U, 2000U}));
+    step_at(0U, 1000U);
+    step_at(10U, 1500U);
+    assert_motors_stopped();
+    step_at(100U, 1500U);
+    assert_motors_stopped();
+    assert(mirror_faults() & FAULT_BIT(APP_FAULT_MOTION_TIMEOUT));
+
+    fixture();
+    limits = test_limits();
+    assert(app_init(&limits, 0U, 0U));
+    raw[BUTTON_RIGHT] = true;
+    step_at(0U, 1000U);
+    raw[BUTTON_RIGHT] = false;
+    raw[BUTTON_UP] = true;
+    step_at(1U, 1000U);
+    app_step(102U); /* Deliberately stale feedback during the gap. */
+    assert_motors_stopped();
+    assert(mirror_faults() & FAULT_BIT(APP_FAULT_FEEDBACK_STALE));
+    step_at(501U, 1000U);
+    assert_motors_stopped();
+    puts("PASS motor transitions: 249/250 ms, both stops, reversal, cancellation, wraparound, faults, deadlines");
 }
 
 static void test_blinker_startup(void)
@@ -710,6 +871,7 @@ int main(void)
     test_memory_buttons();
     test_heater();
     test_blinker_startup();
-    puts("All 10 host test groups passed.");
+    test_axis_switch_interval();
+    puts("All 11 host test groups passed.");
     return 0;
 }

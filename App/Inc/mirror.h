@@ -4,6 +4,11 @@
 #include "buttons.h"
 #include "diagnostics.h"
 
+#define MIRROR_STOP_INTERVAL_MS 250U
+
+/* No calibration mode: targets/feedback are raw ADC units. Measured travel
+ * limits are supplied by the integrator, not discovered by driving endpoints.
+ */
 bool mirror_init(const mirror_limits_t *limits);
 bool mirror_set_target(app_mirror_position_t target);
 app_motor_request_t mirror_update(const buttons_state_t *buttons,

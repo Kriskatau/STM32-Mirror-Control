@@ -126,7 +126,7 @@ void app_step(uint32_t now_ms)
         }
     }
     app_motor_request_t request = mirror_update(&buttons, &input, now_ms);
-    if (saving || mirror_mode() == APP_MODE_FAULT) {
+    if (saving || mirror_mode() == APP_MODE_FAULT || request.direction == APP_MOTOR_DIRECTION_STOP) {
         board_stop_motors();
     } else if (!board_set_motor(request, now_ms)) {
         mirror_fault(FAULT_BIT(APP_FAULT_MOTOR_DRIVER));

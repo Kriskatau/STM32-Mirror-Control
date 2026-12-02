@@ -10,6 +10,9 @@ static bool configured, timing_motion, timing_progress, waiting_sample;
 static uint32_t motion_at, progress_at, progress_position, stopped_sequence;
 static app_axis_t progress_axis;
 static app_motor_direction_t progress_direction;
+static app_motor_request_t last_drive;
+static bool have_last_drive, motor_running, stop_transition;
+static uint32_t stopped_at;
 
 static app_motor_request_t stop_request(void)
 {
@@ -20,6 +23,23 @@ static app_motor_request_t stop_request(void)
 static uint32_t distance(uint32_t a, uint32_t b)
 {
     return a > b ? a - b : b - a;
+}
+
+/* Remember the last driven axis/direction even across button-release stops.
+ * Repeated STOP requests must not restart the interval. A fault always wins.
+ */
+static app_motor_request_t finish_request(app_motor_request_t next, uint32_t now_ms)
+{
+    if (next.direction == APP_MOTOR_DIRECTION_STOP) {
+        if (motor_running) { stopped_at = now_ms; }
+        motor_running = false;
+    } else {
+        last_drive = next;
+        have_last_drive = true;
+        motor_running = true;
+    }
+    output = next;
+    return output;
 }
 
 bool mirror_init(const mirror_limits_t *new_limits)
@@ -33,6 +53,8 @@ bool mirror_init(const mirror_limits_t *new_limits)
     faults = configured ? 0U : FAULT_BIT(APP_FAULT_INITIALIZATION);
     output = stop_request();
     timing_motion = timing_progress = waiting_sample = false;
+    have_last_drive = motor_running = stop_transition = false;
+    stopped_at = 0U;
     return configured;
 }
 
@@ -87,7 +109,7 @@ app_motor_request_t mirror_update(const buttons_state_t *buttons,
 {
     mirror_fault(diagnostics_check(input, &limits, now_ms));
     if (mode == APP_MODE_FAULT) {
-        return output;
+        return finish_request(stop_request(), now_ms);
     }
     const app_feedback_snapshot_t *fb = &input->feedback;
     const uint32_t position[APP_AXIS_COUNT] = {fb->position.x_adc, fb->position.y_adc};
@@ -98,7 +120,8 @@ app_motor_request_t mirror_update(const buttons_state_t *buttons,
         mode = APP_MODE_MANUAL;
         waiting_sample = false;
         next.axis = x ? APP_AXIS_X : APP_AXIS_Y;
-        bool increasing = x ? buttons->held[BUTTON_RIGHT] : buttons->held[BUTTON_UP];
+        bool positive_button = x ? buttons->held[BUTTON_RIGHT] : buttons->held[BUTTON_UP];
+        bool increasing = positive_button == limits.positive_button_increases_adc[next.axis];
         next.direction = increasing ? APP_MOTOR_DIRECTION_INCREASING_ADC : APP_MOTOR_DIRECTION_DECREASING_ADC;
         if ((increasing && position[next.axis] >= limits.maximum_adc[next.axis]) ||
             (!increasing && position[next.axis] <= limits.minimum_adc[next.axis])) {
@@ -131,14 +154,22 @@ app_motor_request_t mirror_update(const buttons_state_t *buttons,
             motion_at = now_ms;
             timing_motion = true;
         }
-        /* A loop-level stop precedes an axis change or reversal. The board
-         * must additionally enforce the circuit's actual transition timing.
+        /* Re-evaluate the current request while stopped instead of queuing an
+         * old axis/direction. The board applies the verified safe stop state.
+         * Progress supervision excludes this intentional stop; the overall
+         * automatic-motion deadline still includes it.
          */
-        if (output.direction != APP_MOTOR_DIRECTION_STOP &&
-            (output.axis != next.axis || output.direction != next.direction)) {
+        if (have_last_drive &&
+            (last_drive.axis != next.axis || last_drive.direction != next.direction) &&
+            (motor_running || (uint32_t)(now_ms - stopped_at) < MIRROR_STOP_INTERVAL_MS)) {
+            stop_transition = true;
+        }
+        if (stop_transition &&
+            (motor_running || (uint32_t)(now_ms - stopped_at) < MIRROR_STOP_INTERVAL_MS)) {
             next = stop_request();
             timing_progress = false;
         } else {
+            stop_transition = false;
             bool new_direction = !timing_progress || progress_axis != next.axis || progress_direction != next.direction;
             bool progress = next.direction == APP_MOTOR_DIRECTION_INCREASING_ADC ?
                             position[next.axis] > progress_position : position[next.axis] < progress_position;
@@ -161,10 +192,7 @@ app_motor_request_t mirror_update(const buttons_state_t *buttons,
     if (timing_motion && (uint32_t)(now_ms - motion_at) >= limits.motion_timeout_ms) {
         mirror_fault(FAULT_BIT(APP_FAULT_MOTION_TIMEOUT));
     }
-    if (mode != APP_MODE_FAULT) {
-        output = next;
-    }
-    return output;
+    return finish_request(mode == APP_MODE_FAULT ? stop_request() : next, now_ms);
 }
 
 app_mirror_mode_t mirror_mode(void) { return mode; }

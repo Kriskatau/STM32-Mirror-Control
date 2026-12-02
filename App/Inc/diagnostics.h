@@ -4,7 +4,7 @@
 #include <stdbool.h>
 #include "app_types.h"
 
-/* Necessary hardware/calibration inputs, with no default electrical values.
+/* Measured hardware inputs, with no defaults or user calibration mode.
  * All time intervals must be nonzero and below 2^31 ms. Final hardware has no
  * current sensing, so no current threshold configuration is required.
  */
@@ -15,6 +15,10 @@ typedef struct {
     uint32_t motion_timeout_ms;
     uint32_t progress_timeout_ms;
     app_pwm_percent_t duty_percent;
+    /* Measured mapping: RIGHT (X) / UP (Y) increases raw ADC when true.
+     * The board separately maps ADC directions to verified motor outputs.
+     */
+    bool positive_button_increases_adc[APP_AXIS_COUNT];
 } mirror_limits_t;
 
 typedef struct {
